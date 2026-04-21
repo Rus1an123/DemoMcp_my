@@ -25,6 +25,9 @@ def register(mcp: FastMCP) -> None:
         Returns:
             Updated issue key and changed fields.
         """
+        # FIX BUG-02: Sanitize issue_key
+        issue_key = issue_key.strip() if issue_key else issue_key
+
         try:
             data = UpdateIssueSchema(
                 issue_key=issue_key,
@@ -46,15 +49,23 @@ def register(mcp: FastMCP) -> None:
             fields["summary"] = data.summary
             changed.append("summary")
 
+        # FIX BUG-03: Protection against "Description Wipe"
+        # If description contains only whitespace, we ignore the update for this field
         if data.description is not None:
-            fields["description"] = to_adf(data.description)
-            changed.append("description")
+            if data.description.strip():
+                fields["description"] = to_adf(data.description)
+                changed.append("description")
+            else:
+                # If it's just spaces, we don't add it to 'fields' to prevent data loss
+                pass
 
-        jira_request(
-            "PUT",
-            f"/rest/api/3/issue/{data.issue_key}",
-            json={"fields": fields},
-        )
+        # Only make request if there is actually something to change
+        if fields:
+            jira_request(
+                "PUT",
+                f"/rest/api/3/issue/{data.issue_key}",
+                json={"fields": fields},
+            )
 
         return {
             "key":     data.issue_key,

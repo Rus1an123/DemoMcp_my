@@ -24,15 +24,19 @@ def register(mcp: FastMCP) -> None:
         if not issue_key:
             raise ToolError("issue_key cannot be empty")
         
-        cleaned_key = issue_key.upper()
-        if not re.match(r"^[A-Z]+-\d+$", cleaned_key):
+        # FIX BUG-02: Sanitize the input key by removing trailing/leading spaces and newlines
+        sanitized_key = issue_key.strip().upper()
+        
+        # Validate the sanitized key format
+        if not re.match(r"^[A-Z]+-\d+$", sanitized_key):
             raise ToolError(
                 f"Invalid issue key format: '{issue_key}'. Expected format like 'DEV-1'"
             )
 
+        # Use the sanitized_key for the API request
         result = jira_request(
             "GET",
-            f"/rest/api/3/issue/{cleaned_key}/comment",
+            f"/rest/api/3/issue/{sanitized_key}/comment",
         )
 
         comments = result.get("comments", [])

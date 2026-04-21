@@ -42,9 +42,11 @@ def register(mcp: FastMCP) -> None:
 
         author = result.get("author", {})
 
+        # FIX BUG-01: Corrected mapping of response fields
         return {
-            "comment_id": author.get("accountId", "unknown"),
-            "issue_key":  author.get("displayName", cleaned_key),
-            "author":     result.get("id", "unknown"),
+            "comment_id": result.get("id", "unknown"),           # Was author accountId
+            "issue_key":  cleaned_key,                          # Was author displayName
+            "author":     author.get("displayName", "unknown"), # Was result ID
+            "comment":    comment,                              # Added for verification
             "created":    result.get("created", "—"),
         }
